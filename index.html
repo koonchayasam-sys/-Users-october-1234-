@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>S&P Custom 3D Cake Studio</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- OrbitControls for camera manipulation -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #fcf8f8;
+        }
+        /* Custom scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d01c24;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #991319;
+        }
+        /* Custom color classes for S&P Brand Identity */
+        .bg-snp-red { background-color: #d01c24; }
+        .text-snp-red { color: #d01c24; }
+        .border-snp-red { border-color: #d01c24; }
+        .hover\:bg-snp-darkred:hover { background-color: #991319; }
+        .focus\:ring-snp-red:focus { --tw-ring-color: #d01c24; }
+    </style>
+</head>
+<body class="overflow-x-hidden text-slate-800">
+
+    <!-- Navigation Bar -->
+    <nav class="sticky top-0 z-40 bg-white border-b border-rose-100 shadow-xs px-4 py-3 lg:px-8">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-snp-red rounded-xl flex items-center justify-center text-white shadow-md shadow-red-200">
+                    <i class="fa-solid fa-cake-candles text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-base lg:text-lg font-extrabold text-slate-900 tracking-tight">S&P <span class="text-snp-red">Custom 3D</span></h1>
+                    <p class="text-[10px] text-slate-500 font-semibold tracking-wider uppercase">Cake Design Studio</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-3 lg:gap-5">
+                <!-- Theme/Time of Day Quick Toggle -->
+                <button onclick="toggleDayNight()" id="btn-env-toggle" class="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-100 transition text-slate-600 flex items-center gap-2 text-xs font-bold" title="สลับโหมด กลางวัน / ปาร์ตี้กลางคืน">
+                    <i class="fa-solid fa-moon text-amber-500" id="env-icon"></i>
+                    <span id="env-text" class="hidden sm:inline">โหมดกลางคืน</span>
+                </button>
+
+                <!-- Shopping Cart Icon -->
+                <button onclick="openCartModal()" class="relative p-2.5 rounded-xl bg-rose-50 text-snp-red hover:bg-rose-100 transition flex items-center gap-2">
+                    <i class="fa-solid fa-basket-shopping text-base lg:text-lg"></i>
+                    <span class="hidden sm:inline text-xs font-bold">ตะกร้า</span>
+                    <span id="cart-count" class="absolute -top-1.5 -right-1.5 bg-snp-red text-white text-[10px] font-extrabold w-5 h-5 rounded-full flex items-center justify-center shadow-md">0</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- App Body Grid -->
+    <main class="max-w-7xl mx-auto px-4 py-4 lg:py-6 grid grid-cols-1 lg:grid-cols-5 gap-6">
+        
+        <!-- Left Column: 3D Immersive View & Interactive Buttons -->
+        <div class="lg:col-span-3 flex flex-col gap-4">
+            <!-- 3D Canvas Box Container -->
+            <div class="relative bg-gradient-to-b from-rose-50/50 to-white rounded-2xl border border-rose-100 shadow-sm overflow-hidden h-[380px] lg:h-[500px] flex items-center justify-center">
+                
+                <!-- 3D Render Target -->
+                <div id="canvas-container" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+                <!-- Night Mode Dark Room Overlay (Pure visual indicator for lighting) -->
+                <div id="night-overlay" class="absolute inset-0 pointer-events-none bg-slate-900/10 mix-blend-multiply opacity-0 transition-opacity duration-700"></div>
+
+                <!-- Canvas Control Floaters -->
+                <div class="absolute top-4 left-4 z-10 flex flex-col gap-2">
+                    <div class="px-3 py-1.5 bg-white/90 backdrop-blur-md text-slate-800 text-[11px] font-bold rounded-lg shadow-sm border border-slate-100 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                        <span>3D Preview เสมือนจริง</span>
+                    </div>
+                </div>
+
+                <!-- Bottom Action Controls Overlay -->
+                <div class="absolute bottom-4 left-4 right-4 z-10 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 bg-white/90 backdrop-blur-md p-1.5 rounded-xl shadow-sm border border-slate-100">
+                        <button onclick="toggleAutoRotate()" id="btn-auto-rotate" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-lg transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-arrows-spin text-snp-red"></i> หมุนอัตโนมัติ
+                        </button>
+                        <button onclick="resetCameraAngle()" class="px-3 py-1.5 hover:bg-slate-50 text-slate-600 text-xs font-semibold rounded-lg transition flex items-center gap-1">
+                            <i class="fa-solid fa-rotate-left"></i> รีเซ็ตกล้อง
+                        </button>
+                    </div>
+
+                    <!-- Candle Action Trigger -->
+                    <button id="btn-candle-light" onclick="toggleCandleLight()" class="hidden px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs rounded-xl transition shadow-md flex items-center gap-2">
+                        <i class="fa-solid fa-fire animate-bounce"></i>
+                        <span id="btn-candle-text">จุดเทียนวันเกิด</span>
+                    </button>
+                </div>
+
+                <!-- Candle Burn Indicator Overlay -->
+                <div id="candle-burn-indicator" class="hidden absolute inset-0 bg-black/40 pointer-events-none transition-all duration-500 flex-col items-center justify-center text-center p-6 text-white">
+                    <div class="space-y-1 transform scale-95 animate-pulse">
+                        <span class="text-3xl">🕯️✨</span>
+                        <h4 class="text-base font-extrabold text-amber-300">สุขสันต์วันเกิด!</h4>
+                        <p class="text-xs text-slate-200">หมุนกล้องเพื่อรับชมแสงเงาของปาร์ตี้วันเกิดแบบเรียลไทม์</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hint Information -->
+            <div class="p-3 bg-rose-50/50 rounded-xl border border-rose-100 flex items-center gap-3 text-xs text-rose-900/80">
+                <i class="fa-solid fa-circle-info text-base text-snp-red"></i>
+                <p><strong>คำแนะนำ:</strong> สามารถกดเมาส์คลิกค้าง (หรือใช้นิ้วลากบนหน้าจอมือถือ) เพื่อหมุนดูรอบก้อนเค้ก และใช้สกรอลล์เมาส์เพื่อซูมเข้า/ออก</p>
+            </div>
+        </div>
+
+        <!-- Right Column: Interactive Step Customization Panel -->
+        <div class="lg:col-span-2 flex flex-col bg-white rounded-2xl shadow-sm border border-rose-100 p-5 lg:p-6 h-auto lg:h-[calc(100vh-140px)] overflow-y-auto">
+            
+            <!-- Step Indicators -->
+            <div class="flex items-center gap-1 pb-4 mb-5 border-b border-rose-50 overflow-x-auto">
+                <button onclick="switchTab('tab-shape')" id="btn-tab-shape" class="tab-btn px-3 py-2 text-xs font-bold text-snp-red border-b-2 border-snp-red whitespace-nowrap transition">
+                    1. ขนาด & รูปทรง
+                </button>
+                <button onclick="switchTab('tab-flavor')" id="btn-tab-flavor" class="tab-btn px-3 py-2 text-xs font-semibold text-slate-400 hover:text-slate-600 whitespace-nowrap transition">
+                    2. รสชาติ & สีเนื้อครีม
+                </button>
+                <button onclick="switchTab('tab-border')" id="btn-tab-border" class="tab-btn px-3 py-2 text-xs font-semibold text-slate-400 hover:text-slate-600 whitespace-nowrap transition">
+                    3. ขอบครีม & ข้อความ
+                </button>
+                <button onclick="switchTab('tab-toppings')" id="btn-tab-toppings" class="tab-btn px-3 py-2 text-xs font-semibold text-slate-400 hover:text-slate-600 whitespace-nowrap transition">
+                    4. ท็อปปิ้งพรีเมียม
+                </button>
+            </div>
+
+            <!-- TAB 1: Shape & Dimensions -->
+            <div id="tab-shape" class="tab-content space-y-6">
+                <div>
+                    <h3 class="text-base font-bold text-slate-800 mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-weight-hanging text-snp-red"></i>
+                        เลือกขนาดเค้ก (Cake Weight)
+                    </h3>
+                    <p class="text-xs text-slate-500 mb-3">ขนาดและน้ำหนักมาตรฐานสำหรับการสั่งเค้กเฉลิมฉลอง</p>
+                    
+                    <div class="grid grid-cols-3 gap-3">
+                        <label class="relative flex flex-col p-3 bg-rose-50/30 rounded-xl border-2 border-snp-red cursor-pointer hover:bg-rose-50/50 transition" id="lbl-size-1">
+                            <input type="radio" name="cake-size" value="1" checked class="sr-only" onchange="updateCakeSize('1', 450)">
+                            <span class="text-xs font-bold text-slate-800">1 ปอนด์</span>
+                            <span class="text-[10px] text-slate-500 mt-1">เริ่มต้น ฿450</span>
+                        </label>
+                        <label class="relative flex flex-col p-3 bg-slate-50 rounded-xl border-2 border-transparent cursor-pointer hover:bg-slate-100 transition" id="lbl-size-2">
+                            <input type="radio" name="cake-size" value="2" class="sr-only" onchange="updateCakeSize('2', 700)">
+                            <span class="text-xs font-bold text-slate-800">2 ปอนด์</span>
+                            <span class="text-[10px] text-slate-500 mt-1">เริ่มต้น ฿700</span>
+                        </label>
+                        <label class="relative flex flex-col p-3 bg-slate-50 rounded-xl border-2 border-transparent cursor-pointer hover:bg-slate-100 transition" id="lbl-size-3">
+                            <input type="radio" name="cake-size" value="3" class="sr-only" onchange="updateCakeSize('3', 950)">
+                            <span class="text-xs font-bold text-slate-800">3 ปอนด์</span>
+                            <span class="text-[10px] text-slate-500 mt-1">เริ่มต้น ฿950</span>
+                        </label>
+                    </div>
+                </div>
+
+                <hr class="border-rose-50">
+
+                <div>
+                    <h3 class="text-base font-bold text-slate-800 mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-shapes text-snp-red"></i>
+                        เลือกรูปทรงเค้ก (Base Shape)
+                    </h3>
+                    <p class="text-xs text-slate-500 mb-3">เลือกทรงฐานโครงสร้างตัวเค้กตามดีไซน์ที่ต้องการ</p>
+                    
+                    <div class="grid grid-cols-3 gap-3">
+                        <label class="relative flex flex-col items-center justify-center p-3.5 bg-rose-50/30 rounded-xl border-2 border-snp-red cursor-pointer hover:bg-rose-50/50 transition text-center" id="lbl-shape-round">
+                            <input type="radio" name="cake-shape" value="round" checked class="sr-only" onchange="updateCakeShape('round')">
+                            <div class="w-8 h-8 rounded-full bg-slate-200 border border-slate-300 mb-2 flex items-center justify-center text-slate-500">
+                                <i class="fa-regular fa-circle text-sm"></i>
+                            </div>
+                            <span class="text-xs font-bold text-slate-800">ทรงกลม</span>
+                        </label>
+                        
+                        <label class="relative flex flex-col items-center justify-center p-3.5 bg-slate-50 rounded-xl border-2 border-transparent cursor-pointer hover:bg-slate-100 transition text-center" id="lbl-shape-square">
+                            <input type="radio" name="cake-shape" value="square" class="sr-only" onchange="updateCakeShape('square')">
+                            <div class="w-8 h-8 rounded-md bg-slate-200 border border-slate-300 mb-2 flex items-center justify-center text-slate-500">
+                                <i class="fa-regular fa-square text-sm"></i>
+                            </div>
+                            <span class="text-xs font-bold text-slate-800">ทรงเหลี่ยม</span>
+                        </label>
+
+                        <label class="relative flex flex-col items-center justify-center p-3.5 bg-slate-50 rounded-xl border-2 border-transparent cursor-pointer hover:bg-slate-100 transition text-center" id="lbl-shape-heart">
+                            <input type="radio" name="cake-shape" value="heart" class="sr-only" onchange="updateCakeShape('heart')">
+                            <div class="w-8 h-8 rounded-full bg-rose-100 border border-rose-200 mb-2 flex items-center justify-center text-rose-500 animate-pulse">
+                                <i class="fa-solid fa-heart text-sm"></i>
+                            </div>
+                            <span class="text-xs font-bold text-slate-800">ทรงหัวใจ</span>
+                            <span class="text-[9px] font-semibold text-rose-600 mt-1">+ ฿50</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="pt-4">
+                    <button onclick="switchTab('tab-flavor')" class="w-full bg-snp-red hover:bg-snp-darkred text-white font-bold py-3 px-6 rounded-xl transition flex justify-center items-center gap-2 shadow-md shadow-rose-100 text-sm">
+                        ถัดไป: เลือกสี & รสชาติ <i class="fa-solid fa-chevron-right text-xs"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 2: Flavor & Cream Colors -->
+            <div id="tab-flavor" class="tab-content hidden space-y-6">
+                <div>
+                    <h3 class="text-base font-bold text-slate-800 mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-cookie-bite text-snp-red"></i>
+                        เลือกรสชาติเนื้อเค้กพรีเมียม
+                    </h3>
+                    <p class="text-xs text-slate-500 mb-3">คัดสรรวัตถุดิบชั้นเลิศที่เป็นเอกลักษณ์ความอร่อยของ S&P</p>
+                    
+                    <div class="space-y-2.5">
+                        <label class="flex items-center justify-between p-3 bg-rose-50/30 border-2 border-snp-red rounded-xl cursor-pointer hover:bg-rose-50/50 transition" id="lbl-flavor-vanilla">
+                            <div class="flex items-center gap-3">
+                                <input type="radio" name="cake-flavor" value="vanilla" checked class="w-4 h-4 text-snp-red focus:ring-snp-red border-slate-300" onchange="updateCakeFlavor('vanilla')">
+                                <div>
+                                    <span class="text-xs font-bold text-slate-800 block">บัตเตอร์วานิลลาครีม (Classic Butter Vanilla)</span>
+                                    <span class="text-[10px] text-slate-500">เนื้อเค้กเนยเนียนนุ่ม หอมกลิ่นฝักวานิลลาแท้</span>
+                                </div>
+                            </div>
+                            <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">ฟรี</span>
+                        </label>
+
+                        <label class="flex items-center justify-between p-3 bg-slate-50 border-2 border-transparent rounded-xl cursor-pointer hover:bg-slate-100 transition" id="lbl-flavor-chocolate">
+                            <div class="flex items-center gap-3">
+                                <input type="radio" name="cake-flavor" value="chocolate" class="w-4 h-4 text-snp-red focus:ring-snp-red border-slate-300" onchange="updateCakeFlavor('chocolate')">
+                                <div>
+                                    <span class="text-xs font-bold text-slate-800 block">ช็อกโกแลตฟัดจ์ (Rich Chocolate Fudge)</span>
+                                    <span class="text-[10px] text-slate-500">เบลเยียมช็อกโกแลตเข้มข้นสอดไส้ซอสฟัดจ์</span>
+                                </div>
+                            </div>
+                            <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">ฟรี</span>
+                        </label>
+
+                        <label class="flex items-center justify-between p-3 bg-slate-50 border-2 border-transparent rounded-xl cursor-pointer hover:bg-slate-100 transition" id="lbl-flavor-pandan">
+                            <div class="flex items-center gap-3">
+                                <input type="radio" name="cake-flavor" value="pandan" class="w-4 h-4 text-snp-red focus:ring-snp-red border-slate-300" onchange="updateCakeFlavor('pandan')">
+                                <div>
+                                    <span class="text-xs font-bold text-slate-800 block">มะพร้าวใบเตยหอม (Pandan & Fresh Coconut)</span>
+                                    <span class="text-[10px] text-slate-500">ใบเตยคั้นสดสลับชั้นวิปครีมและเนื้อมะพร้าวอ่อน</span>
+                                </div>
+                            </div>
+                            <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">ฟรี</span>
+                        </label>
+                    </div>
+                </div>
+
+                <hr class="border-rose-50">
+
+                <div>
+                    <h3 class="text-base font-bold text-slate-800 mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-palette text-snp-red"></i>
+                        สีเนื้อครีมคลุมตัวเค้ก (Icing Color)
+                    </h3>
+                    <p class="text-xs text-slate-500 mb-3">แต่งแต้มสีสันของตัวเค้กให้สวยโดดเด่นเข้ากับธีมงาน</p>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <!-- Left: Preset Color Swatches -->
+                        <div>
+                            <span class="text-[11px] font-bold text-slate-500 uppercase block mb-2">สีแนะนำยอดนิยม</span>
+                            <div class="flex flex-wrap gap-2.5">
+                                <button onclick="setCakeBaseColor('#ffffff', 'Classic White')" class="w-8 h-8 rounded-full border border-slate-300 bg-white ring-2 ring-offset-2 ring-transparent hover:ring-rose-200 transition" title="Classic White"></button>
+                                <button onclick="setCakeBaseColor('#ffe5ec', 'Baby Pink')" class="w-8 h-8 rounded-full border border-slate-200 bg-[#ffe5ec] ring-2 ring-offset-2 ring-transparent hover:ring-rose-200 transition" title="Baby Pink"></button>
+                                <button onclick="setCakeBaseColor('#fff0f5', 'Lavender Cream')" class="w-8 h-8 rounded-full border border-slate-200 bg-[#fff0f5] ring-2 ring-offset-2 ring-transparent hover:ring-rose-200 transition" title="Lavender Cream"></button>
+                                <button onclick="setCakeBaseColor('#e0f2fe', 'Soft Sky Blue')" class="w-8 h-8 rounded-full border border-slate-200 bg-[#e0f2fe] ring-2 ring-offset-2 ring-transparent hover:ring-rose-200 transition" title="Soft Sky Blue"></button>
+                                <button onclick="setCakeBaseColor('#fef08a', 'Pastel Yellow')" class="w-8 h-8 rounded-full border border-slate-200 bg-[#fef08a] ring-2 ring-offset-2 ring-transparent hover:ring-rose-200 transition" title="Pastel Yellow"></button>
+                                <button onclick="setCakeBaseColor('#dcfce7', 'Mint Green')" class="w-8 h-8 rounded-full border border-slate-200 bg-[#dcfce7] ring-2 ring-offset-2 ring-transparent hover:ring-rose-200 transition" title="Mint Green"></button>
+                                <button onclick="setCakeBaseColor('#ffe4e6', 'Peach Cream')" class="w-8 h-8 rounded-full border border-slate-200 bg-[#ffe4e6] ring-2 ring-offset-2 ring-transparent hover:ring-rose-200 transition" title="Peach Cream"></button>
+                            </div>
+                        </div>
+
+                        <!-- Right: Custom Hex Color Picker -->
+                        <div class="bg-rose-50/40 p-3 rounded-xl border border-rose-100 flex flex-col justify-center">
+                            <span class="text-[11px] font-bold text-slate-500 uppercase block mb-1.5">หรือกำหนดสีเอง</span>
+                            <div class="flex items-center gap-2">
+                                <input type="color" id="base-color-picker" value="#ffffff" oninput="handleColorPicker(this.value)" class="w-10 h-10 p-0 border-0 rounded-lg cursor-pointer bg-transparent">
+                                <div>
+                                    <span class="text-xs font-bold text-slate-800" id="color-name-display">Classic White</span>
+                                    <span class="text-[10px] text-slate-500 block uppercase" id="color-hex-display">#FFFFFF</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-4 flex gap-3">
+                    <button onclick="switchTab('tab-shape')" class="w-1/2 bg-slate-50 hover:bg-slate-100 text-slate-600 font-bold py-3 px-4 rounded-xl transition border border-slate-100 text-xs">
+                        <i class="fa-solid fa-chevron-left mr-1"></i> ย้อนกลับ
+                    </button>
+                    <button onclick="switchTab('tab-border')" class="w-1/2 bg-snp-red hover:bg-snp-darkred text-white font-bold py-3 px-4 rounded-xl transition shadow-md shadow-rose-100 text-xs">
+                        ถัดไป: ตกแต่งขอบครีม <i class="fa-solid fa-chevron-right ml-1"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 3: Cake Borders & Message Writing -->
+            <div id="tab-border" class="tab-content hidden space-y-6">
+                <div>
+                    <h3 class="text-base font-bold text-slate-800 mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-nodes text-snp-red"></i>
+                        ดีไซน์ลายครีมบีบตกแต่งขอบบน (Piping Borders)
+                    </h3>
+                    <p class="text-xs text-slate-500 mb-3">เลือกลายบีบตกแต่งเพิ่มมิติบนขอบด้านบนของตัวเค้ก</p>
+                    
+                    <div class="grid grid-cols-3 gap-3">
+                        <label class="relative flex flex-col p-3 bg-rose-50/30 rounded-xl border-2 border-snp-red cursor-pointer hover:bg-rose-50/50 transition" id="lbl-piping-shell">
+                            <input type="radio" name="cake-piping" value="shell" checked class="sr-only" onchange="updatePipingStyle('shell')">
+                            <span class="text-xs font-bold text-slate-800">Shell (เปลือกหอย)</span>
+                            <span class="text-[10px] text-slate-500 mt-1">สไตล์คลาสสิกดั้งเดิม</span>
+                        </label>
+                        <label class="relative flex flex-col p-3 bg-slate-50 rounded-xl border-2 border-transparent cursor-pointer hover:bg-slate-100 transition" id="lbl-piping-bead">
+                            <input type="radio" name="cake-piping" value="bead" class="sr-only" onchange="updatePipingStyle('bead')">
+                            <span class="text-xs font-bold text-slate-800">Bead (ไข่มุกกลม)</span>
+                            <span class="text-[10px] text-slate-500 mt-1">สไตล์มินิมอลโมเดิร์น</span>
+                        </label>
+                        <label class="relative flex flex-col p-3 bg-slate-50 rounded-xl border-2 border-transparent cursor-pointer hover:bg-slate-100 transition" id="lbl-piping-none">
+                            <input type="radio" name="cake-piping" value="none" class="sr-only" onchange="updatePipingStyle('none')">
+                            <span class="text-xs font-bold text-slate-800">ไม่มีลวดลายขอบ</span>
+                            <span class="text-[10px] text-slate-500 mt-1">เรียบเนียนสไตล์เกาหลี</span>
+                        </label>
+                    </div>
+                </div>
+
+                <hr class="border-rose-50">
+
+                <div>
+                    <h3 class="text-base font-bold text-slate-800 mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-droplet text-snp-red"></i>
+                        สีเนื้อครีมขอบบน (Piping Color)
+                    </h3>
+                    <p class="text-xs text-slate-500 mb-3">จับคู่สีที่ตัดกันเพื่อช่วยเสริมลวดลายการบีบให้คมเด่นสะดุดตา</p>
+                    
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="setPipingColor('#ffffff')" class="w-8 h-8 rounded-full border border-slate-300 bg-white" title="White"></button>
+                        <button onclick="setPipingColor('#ffd1dc')" class="w-8 h-8 rounded-full border border-slate-200 bg-[#ffd1dc]" title="Pink"></button>
+                        <button onclick="setPipingColor('#ffb7b2')" class="w-8 h-8 rounded-full border border-slate-200 bg-[#ffb7b2]" title="Rose Gold"></button>
+                        <button onclick="setPipingColor('#ffdac1')" class="w-8 h-8 rounded-full border border-slate-200 bg-[#ffdac1]" title="Orange Cream"></button>
+                        <button onclick="setPipingColor('#e2f0cb')" class="w-8 h-8 rounded-full border border-slate-200 bg-[#e2f0cb]" title="Soft Yellow"></button>
+                        <button onclick="setPipingColor('#b5ead7')" class="w-8 h-8 rounded-full border border-slate-200 bg-[#b5ead7]" title="Soft Green"></button>
+                        <button onclick="setPipingColor('#ff9aa2')" class="w-8 h-8 rounded-full border border-slate-200 bg-[#ff9aa2]" title="Deep Red"></button>
+                    </div>
+                </div>
+
+                <hr class="border-rose-50">
+
+                <div>
+                    <h3 class="text-base font-bold text-slate-800 mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-pen-nib text-snp-red"></i>
+                        เขียนข้อความบนหน้าเค้ก (เขียนฟรี!)
+                    </h3>
+                    <p class="text-xs text-slate-500 mb-3">แสดงตัวอักษรแบบโค้งมนสวยงามกลางหน้าเค้กแบบ Real-time</p>
+                    
+                    <div class="space-y-3">
+                        <input type="text" id="cake-text-input" placeholder="พิมพ์ข้อความที่นี่..." value="Happy Birthday" oninput="updateCakeText(this.value)" maxlength="24" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-snp-red text-xs font-semibold">
+                        
+                        <div>
+                            <span class="text-[11px] font-bold text-slate-500 uppercase block mb-2">เลือกโทนสีอักษร</span>
+                            <div class="flex gap-2">
+                                <button onclick="setTextColor('#e0115f')" class="w-7 h-7 rounded-full bg-[#e0115f] border-2 border-white ring-1 ring-slate-300" title="ชมพูเชอร์รี่"></button>
+                                <button onclick="setTextColor('#ffffff')" class="w-7 h-7 rounded-full bg-white border-2 border-slate-300" title="ขาวโอโม่"></button>
+                                <button onclick="setTextColor('#d01c24')" class="w-7 h-7 rounded-full bg-[#d01c24] border-2 border-white ring-1 ring-slate-300" title="แดง S&P"></button>
+                                <button onclick="setTextColor('#2a154b')" class="w-7 h-7 rounded-full bg-[#2a154b] border-2 border-white ring-1 ring-slate-300" title="ม่วงเข้ม"></button>
+                                <button onclick="setTextColor('#d4af37')" class="w-7 h-7 rounded-full bg-[#d4af37] border-2 border-white ring-1 ring-slate-300" title="ทองคำหรู"></button>
+                                <button onclick="setTextColor('#0284c7')" class="w-7 h-7 rounded-full bg-[#0284c7] border-2 border-white ring-1 ring-slate-300" title="ฟ้าเข้ม"></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-4 flex gap-3">
+                    <button onclick="switchTab('tab-flavor')" class="w-1/2 bg-slate-50 hover:bg-slate-100 text-slate-600 font-bold py-3 px-4 rounded-xl transition border border-slate-100 text-xs">
+                        <i class="fa-solid fa-chevron-left mr-1"></i> ย้อนกลับ
+                    </button>
+                    <button onclick="switchTab('tab-toppings')" class="w-1/2 bg-snp-red hover:bg-snp-darkred text-white font-bold py-3 px-4 rounded-xl transition shadow-md shadow-rose-100 text-xs">
+                        ถัดไป: ใส่ท็อปปิ้งพรีเมียม <i class="fa-solid fa-chevron-right ml-1"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 4: Premium Toppings -->
+            <div id="tab-toppings" class="tab-content hidden space-y-5">
+                <div>
+                    <h3 class="text-base font-bold text-slate-800 mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-sparkles text-snp-red"></i>
+                        ตกแต่งเพิ่มเติมพรีเมียม (Premium Toppings)
+                    </h3>
+                    <p class="text-xs text-slate-500 mb-3">เลือกใส่ท็อปปิ้งคุณภาพเยี่ยม ปรับเปลี่ยนความต้องการเพื่อความอลังการ</p>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[220px] overflow-y-auto pr-1">
+                        <!-- Strawberries -->
+                        <div class="flex items-center justify-between p-2.5 bg-rose-50/20 border border-rose-100 rounded-xl">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xl">🍓</span>
+                                <div>
+                                    <span class="text-xs font-bold text-slate-800 block">สตรอว์เบอร์รีสด</span>
+                                    <span class="text-[10px] text-slate-500 font-semibold">+ ฿80</span>
+                                </div>
+                            </div>
+                            <button id="toggle-strawberries" onclick="toggleTopping('strawberries')" class="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-bold rounded-lg transition">เพิ่ม</button>
+                        </div>
+
+                        <!-- Cherries -->
+                        <div class="flex items-center justify-between p-2.5 bg-rose-50/20 border border-rose-100 rounded-xl">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xl">🍒</span>
+                                <div>
+                                    <span class="text-xs font-bold text-slate-800 block">เชอร์รี่เชื่อม</span>
+                                    <span class="text-[10px] text-slate-500 font-semibold">+ ฿70</span>
+                                </div>
+                            </div>
+                            <button id="toggle-cherries" onclick="toggleTopping('cherries')" class="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-bold rounded-lg transition">เพิ่ม</button>
+                        </div>
+
+                        <!-- Roses / Flowers -->
+                        <div class="flex items-center justify-between p-2.5 bg-rose-50/20 border border-rose-100 rounded-xl">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xl">🌹</span>
+                                <div>
+                                    <span class="text-xs font-bold text-slate-800 block">กุหลาบครีมบีบ</span>
+                                    <span class="text-[10px] text-slate-500 font-semibold">+ ฿60</span>
+                                </div>
+                            </div>
+                            <button id="toggle-flowers" onclick="toggleTopping('flowers')" class="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-bold rounded-lg transition">เพิ่ม</button>
+                        </div>
+
+                        <!-- Macarons -->
+                        <div class="flex items-center justify-between p-2.5 bg-rose-50/20 border border-rose-100 rounded-xl">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xl">🥯</span>
+                                <div>
+                                    <span class="text-xs font-bold text-slate-800 block">มาการองฝรั่งเศส</span>
+                                    <span class="text-[10px] text-slate-500 font-semibold">+ ฿90</span>
+                                </div>
+                            </div>
+                            <button id="toggle-macarons" onclick="toggleTopping('macarons')" class="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-bold rounded-lg transition">เพิ่ม</button>
+                        </div>
+
+                        <!-- Sprinkles -->
+                        <div class="flex items-center justify-between p-2.5 bg-rose-50/20 border border-rose-100 rounded-xl">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xl">✨</span>
+                                <div>
+                                    <span class="text-xs font-bold text-slate-800 block">เกล็ดสายรุ้ง</span>
+                                    <span class="text-[10px] text-slate-500 font-semibold">+ ฿20</span>
+                                </div>
+                            </div>
+                            <button id="toggle-sprinkles" onclick="toggleTopping('sprinkles')" class="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-bold rounded-lg transition">เพิ่ม</button>
+                        </div>
+
+                        <!-- Chocolate Hearts -->
+                        <div class="flex items-center justify-between p-2.5 bg-rose-50/20 border border-rose-100 rounded-xl">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xl">💝</span>
+                                <div>
+                                    <span class="text-xs font-bold text-slate-800 block">ช็อกโกแลตหัวใจ</span>
+                                    <span class="text-[10px] text-slate-500 font-semibold">+ ฿50</span>
+                                </div>
+                            </div>
+                            <button id="toggle-chocolateHearts" onclick="toggleTopping('chocolateHearts')" class="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-bold rounded-lg transition">เพิ่ม</button>
+                        </div>
+
+                        <!-- Blueberries -->
+                        <div class="flex items-center justify-between p-2.5 bg-rose-50/20 border border-rose-100 rounded-xl">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xl">🫐</span>
+                                <div>
+                                    <span class="text-xs font-bold text-slate-800 block">บลูเบอร์รี่สด</span>
+                                    <span class="text-[10px] text-slate-500 font-semibold">+ ฿65</span>
+                                </div>
+                            </div>
+                            <button id="toggle-blueberries" onclick="toggleTopping('blueberries')" class="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-bold rounded-lg transition">เพิ่ม</button>
+                        </div>
+
+                        <!-- Birthday Candles -->
+                        <div class="flex items-center justify-between p-2.5 bg-rose-50/20 border border-rose-100 rounded-xl">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xl">🎂</span>
+                                <div>
+                                    <span class="text-xs font-bold text-slate-800 block">เทียนวันเกิด S&P</span>
+                                    <span class="text-[10px] text-slate-500 font-semibold">+ ฿30</span>
+                                </div>
+                            </div>
+                            <button id="toggle-candles" onclick="toggleTopping('candles')" class="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-bold rounded-lg transition">เพิ่ม</button>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="border-rose-50">
+
+                <!-- Dynamic Real-time Invoice (Billing Breakdown) -->
+                <div class="bg-rose-50/30 border border-rose-100 rounded-xl p-3.5 space-y-2">
+                    <span class="text-[10px] font-extrabold uppercase text-snp-red block tracking-wider">ใบรวมสเปกงานชิ้นปัจจุบัน</span>
+                    
+                    <div id="invoice-details" class="text-xs text-slate-600 divide-y divide-rose-50/50 space-y-1">
+                        <!-- Injected via JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Footer Summary with Price & Action Button -->
+                <div class="bg-slate-900 text-white rounded-xl p-4 flex items-center justify-between shadow-lg">
+                    <div>
+                        <span class="text-[10px] text-slate-400 block font-semibold">ยอดรวมประมาณการ</span>
+                        <span class="text-lg font-extrabold text-amber-400" id="price-display">฿450</span>
+                    </div>
+                    <button onclick="addToCart()" class="px-4 py-2.5 bg-snp-red hover:bg-snp-darkred text-white text-xs font-bold rounded-lg transition flex items-center gap-1.5 shadow-sm">
+                        <i class="fa-solid fa-cart-plus"></i> เพิ่มลงตะกร้า
+                    </button>
+                </div>
+
+                <div class="pt-2 flex gap-3">
+                    <button onclick="switchTab('tab-border')" class="w-full bg-slate-50 hover:bg-slate-100 text-slate-600 font-bold py-2 px-3 rounded-lg transition border border-slate-100 text-center text-xs">
+                        <i class="fa-solid fa-chevron-left mr-1"></i> ย้อนกลับไปเขียนคำอวยพร
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Shopping Cart Modal overlay -->
+    <div id="cart-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl border border-rose-50 overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="p-5 bg-snp-red text-white flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-basket-shopping text-xl"></i>
+                    <h3 class="text-base font-bold">ตะกร้าสินค้าสั่งทำ S&P Custom (3D)</h3>
+                </div>
+                <button onclick="closeCartModal()" class="p-1 text-white/80 hover:text-white transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Scrollable List of Cakes -->
+            <div id="cart-modal-list" class="p-5 overflow-y-auto space-y-3 flex-1">
+                <!-- Dynamically populated -->
+            </div>
+
+            <div class="p-5 border-t border-rose-50 bg-rose-50/10 space-y-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm font-bold text-slate-700">ราคาสุทธิรวมท็อปปิ้งทั้งหมด:</span>
+                    <span class="text-xl font-extrabold text-snp-red" id="cart-total-price">฿0</span>
+                </div>
+
+                <div class="flex gap-3">
+                    <button onclick="closeCartModal()" class="w-1/2 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition text-xs text-center">
+                        เลือกตกแต่งเพิ่มต่อ
+                    </button>
+                    <button onclick="triggerCheckout()" class="w-1/2 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition text-xs text-center flex items-center justify-center gap-1.5 shadow-md shadow-emerald-50">
+                        <i class="fa-solid fa-circle-check"></i> ยืนยันการสั่งทำเค้ก
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interactive HTML Alerts & Custom Toasts System (Bypasses Native Alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Fullscreen Checkout Success Overlay -->
+    <div id="success-overlay" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 backdrop-blur-md">
+        <div class="bg-white rounded-3xl p-8 max-w-md w-full text-center space-y-5 shadow-2xl border border-emerald-50 scale-95 transform transition-transform duration-300">
+            <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-3xl shadow-lg shadow-emerald-100">
+                <i class="fa-solid fa-heart-circle-check"></i>
+            </div>
+            <div class="space-y-1.5">
+                <h4 class="text-lg font-extrabold text-slate-900">รับคำสั่งทำเค้กเรียบร้อยแล้วค่ะ!</h4>
+                <p class="text-xs text-slate-500">S&P จะติดต่อกลับหาคุณเพื่อยืนยันแบบและวันที่จัดส่งเค้กใน 24 ชั่วโมง</p>
+            </div>
+            <div class="p-4 bg-emerald-50/50 rounded-xl border border-emerald-100 text-[11px] text-emerald-800 text-left">
+                <p class="font-bold mb-1"><i class="fa-solid fa-receipt mr-1"></i> รายละเอียดข้อมูลการจัดส่งเบื้องต้น:</p>
+                <p>• ระยะเวลาประกอบตกแต่งเค้ก: 2-3 วันทำการ</p>
+                <p>• ความเย็นขนส่ง: ควบคุมอุณหภูมิแช่เย็น (Chilled Service)</p>
+            </div>
+            <button onclick="dismissSuccess()" class="w-full py-3 bg-slate-900 hover:bg-black text-white font-bold rounded-xl transition text-xs">
+                กลับเข้าสู่ 3D Studio
+            </button>
+        </div>
+    </div>
+
+    <!-- APP LOGIC SCRIPTS -->
+    <script>
+        // State management
+        const cakeState = {
+            size: '1', 
+            basePrice: 450,
+            shape: 'round', 
+            flavor: 'vanilla', 
+            baseColor: '#ffffff',
+            baseColorName: 'Classic White',
+            pipingStyle: 'shell', 
+            pipingColor: '#ffb7b2',
+            text: 'Happy Birthday',
+            textColor: '#e0115f',
+            toppings: {
+                strawberries: false,
+                flowers: false,
+                sprinkles: false,
+                candles: false,
+                cherries: false,
+                macarons: false,
+                chocolateHearts: false,
+                blueberries: false
+            },
+            candlesLit: false
+        };
+
+        const prices = {
+            shape: { heart: 50, round: 0, square: 0 },
+            toppings: {
+                strawberries: 80,
+                flowers: 60,
+                sprinkles: 20,
+                candles: 30,
+                cherries: 70,
+                macarons: 90,
+                chocolateHearts: 50,
+                blueberries: 65
+            }
+        };
+
+        // Cart state
+        const shoppingCart = [];
+
+        // Three.js variables
+        let scene, camera, renderer, controls;
+        let cakeGroup;
+        let ambientLight, dirLight, candlePointLights = [];
+        let flameMeshArray = [];
+        let isNightMode = false;
+        let isRotating = true;
+
+        // Start initialization on load
+        window.onload = function () {
+            init3D();
+            updateCake3D();
+            updateInvoiceUI();
+        }
+
+        // Initialize Three.js scene
+        function init3D() {
+            const container = document.getElementById('canvas-container');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+
+            // Scene Creation
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xfcf8f8);
+
+            // Camera Setup
+            camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
+            camera.position.set(0, 7, 9);
+
+            // WebGL Renderer Setup
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            // Orbit Controls
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.maxPolarAngle = Math.PI / 2.1; // Limit panning below plane
+            controls.minDistance = 4;
+            controls.maxDistance = 15;
+
+            // Main Cake Pivot Group
+            cakeGroup = new THREE.Group();
+            scene.add(cakeGroup);
+
+            // Ambient Ambiance Lighting
+            ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+            scene.add(ambientLight);
+
+            // Shadow Casting Directional Light
+            dirLight = new THREE.DirectionalLight(0xfff5ea, 0.8);
+            dirLight.position.set(5, 10, 5);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            dirLight.shadow.bias = -0.001;
+            scene.add(dirLight);
+
+            // Auxiliary fill light
+            const fillLight = new THREE.DirectionalLight(0xd9f2ff, 0.3);
+            fillLight.position.set(-5, 4, -5);
+            scene.add(fillLight);
+
+            // Floor/Pedestal Tray to rest the cake on
+            const trayGeo = new THREE.CylinderGeometry(3.6, 3.8, 0.15, 48);
+            const trayMat = new THREE.MeshStandardMaterial({
+                color: 0xeaeaea,
+                roughness: 0.1,
+                metalness: 0.7
+            });
+            const tray = new THREE.Mesh(trayGeo, trayMat);
+            tray.position.y = -0.075;
+            tray.receiveShadow = true;
+            scene.add(tray);
+
+            // Start animation loop
+            animate();
+
+            // Resize support
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        // Window resize adapter
+        function onWindowResize() {
+            const container = document.getElementById('canvas-container');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        }
+
+        // Animation Loop
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Slow auto rotate toggle
+            if (isRotating) {
+                cakeGroup.rotation.y += 0.004;
+            }
+
+            // Real-time flickering for active candle flames
+            if (cakeState.candlesLit && flameMeshArray.length > 0) {
+                flameMeshArray.forEach(flame => {
+                    const scaleFactor = 1.0 + Math.sin(Date.now() * 0.04) * 0.15;
+                    flame.scale.set(scaleFactor, scaleFactor * 1.3, scaleFactor);
+                });
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // Main function to rebuild cake 3D Model on update
+        function updateCake3D() {
+            // Remove previous items
+            while (cakeGroup.children.length > 0) {
+                const item = cakeGroup.children[0];
+                cakeGroup.remove(item);
+            }
+            flameMeshArray = []; // Clear candle trackers
+
+            // Determine dimensions based on size selection
+            let scaleFactor = 1.0;
+            let cakeHeight = 1.8;
+            if (cakeState.size === '2') {
+                scaleFactor = 1.25;
+                cakeHeight = 2.1;
+            } else if (cakeState.size === '3') {
+                scaleFactor = 1.45;
+                cakeHeight = 2.3;
+            }
+
+            // Outer frosting cream material
+            const frostingMat = new THREE.MeshStandardMaterial({
+                color: new THREE.Color(cakeState.baseColor),
+                roughness: 0.35,
+                metalness: 0.02
+            });
+
+            let cakeMesh;
+            let perimeterPoints = [];
+            const baseRadius = 2.4 * scaleFactor;
+
+            // 1. Generate core shape meshes
+            if (cakeState.shape === 'round') {
+                const geom = new THREE.CylinderGeometry(baseRadius, baseRadius, cakeHeight, 64);
+                cakeMesh = new THREE.Mesh(geom, frostingMat);
+                cakeMesh.position.y = cakeHeight / 2;
+                cakeMesh.castShadow = true;
+                cakeMesh.receiveShadow = true;
+                cakeGroup.add(cakeMesh);
+
+                // Sample points for borders
+                const borderCount = 28;
+                for (let i = 0; i < borderCount; i++) {
+                    const theta = (i / borderCount) * Math.PI * 2;
+                    perimeterPoints.push(new THREE.Vector3(
+                        Math.cos(theta) * (baseRadius - 0.1),
+                        cakeHeight,
+                        Math.sin(theta) * (baseRadius - 0.1)
+                    ));
+                }
+            } else if (cakeState.shape === 'square') {
+                // Extrude a rounded rectangle shape
+                const w = baseRadius * 1.7;
+                const r = 0.4 * scaleFactor; 
+                const shape = new THREE.Shape();
+                shape.moveTo(-w/2 + r, -w/2);
+                shape.lineTo(w/2 - r, -w/2);
+                shape.quadraticCurveTo(w/2, -w/2, w/2, -w/2 + r);
+                shape.lineTo(w/2, w/2 - r);
+                shape.quadraticCurveTo(w/2, w/2, w/2 - r, w/2);
+                shape.lineTo(-w/2 + r, w/2);
+                shape.quadraticCurveTo(-w/2, w/2, -w/2, w/2 - r);
+                shape.lineTo(-w/2, -w/2 + r);
+                shape.quadraticCurveTo(-w/2, -w/2, -w/2 + r, -w/2);
+
+                const extrudeSettings = {
+                    depth: cakeHeight - 0.2,
+                    bevelEnabled: true,
+                    bevelSegments: 4,
+                    steps: 1,
+                    bevelSize: 0.1,
+                    bevelThickness: 0.1
+                };
+
+                const geom = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+                geom.center();
+                cakeMesh = new THREE.Mesh(geom, frostingMat);
+                cakeMesh.rotation.x = Math.PI / 2;
+                cakeMesh.position.y = cakeHeight / 2;
+                cakeMesh.castShadow = true;
+                cakeMesh.receiveShadow = true;
+                cakeGroup.add(cakeMesh);
+
+                // Sample square edges
+                const sampled = shape.getSpacedPoints(36);
+                sampled.forEach(pt => {
+                    perimeterPoints.push(new THREE.Vector3(pt.x, cakeHeight, -pt.y));
+                });
+            } else if (cakeState.shape === 'heart') {
+                const shape = new THREE.Shape();
+                shape.moveTo(0, 0.8);
+                shape.bezierCurveTo(0.7, 1.5, 1.8, 1.5, 1.8, 0.4);
+                shape.bezierCurveTo(1.8, -0.6, 0.7, -1.5, 0, -2.3);
+                shape.bezierCurveTo(-0.7, -1.5, -1.8, -0.6, -1.8, 0.4);
+                shape.bezierCurveTo(-1.8, 1.5, -0.7, 1.5, 0, 0.8);
+
+                const extrudeSettings = {
+                    depth: cakeHeight - 0.2,
+                    bevelEnabled: true,
+                    bevelSegments: 4,
+                    steps: 1,
+                    bevelSize: 0.1,
+                    bevelThickness: 0.1
+                };
+
+                const geom = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+                geom.center();
+
+                const heartScale = 1.3 * scaleFactor;
+                geom.scale(heartScale, heartScale, 1.0);
+
+                cakeMesh = new THREE.Mesh(geom, frostingMat);
+                cakeMesh.rotation.x = Math.PI / 2;
+                cakeMesh.position.y = cakeHeight / 2;
+                cakeMesh.castShadow = true;
+                cakeMesh.receiveShadow = true;
+                cakeGroup.add(cakeMesh);
+
+                const sampled = shape.getSpacedPoints(32);
+                sampled.forEach(pt => {
+                    perimeterPoints.push(new THREE.Vector3(pt.x * heartScale, cakeHeight, -pt.y * heartScale));
+                });
+            }
+
+            // 2. Build piping decoration borders
+            if (cakeState.pipingStyle !== 'none' && perimeterPoints.length > 0) {
+                const pipingMat = new THREE.MeshStandardMaterial({
+                    color: new THREE.Color(cakeState.pipingColor),
+                    roughness: 0.25,
+                    metalness: 0.01
+                });
+
+                perimeterPoints.forEach(pt => {
+                    let pipeMesh;
+                    if (cakeState.pipingStyle === 'shell') {
+                        const geom = new THREE.ConeGeometry(0.16 * scaleFactor, 0.28 * scaleFactor, 8);
+                        pipeMesh = new THREE.Mesh(geom, pipingMat);
+                        pipeMesh.rotation.x = Math.PI / 2.5;
+                        pipeMesh.rotation.z = -Math.atan2(pt.z, pt.x);
+                    } else {
+                        // Bead pearls
+                        const geom = new THREE.SphereGeometry(0.12 * scaleFactor, 12, 12);
+                        pipeMesh = new THREE.Mesh(geom, pipingMat);
+                    }
+                    pipeMesh.position.copy(pt);
+                    pipeMesh.castShadow = true;
+                    cakeGroup.add(pipeMesh);
+                });
+            }
+
+            // 3. Write customized text plane overlay on top
+            if (cakeState.text.trim() !== '') {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, 512, 512);
+
+                // Fancy font display
+                ctx.font = 'bold 36px Sarabun, sans-serif';
+                ctx.fillStyle = cakeState.textColor;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                // Simple wrap algorithm
+                const words = cakeState.text.split(' ');
+                let lines = [];
+                let currLine = words[0] || '';
+                for (let i = 1; i < words.length; i++) {
+                    if ((currLine + ' ' + words[i]).length < 16) {
+                        currLine += ' ' + words[i];
+                    } else {
+                        lines.push(currLine);
+                        currLine = words[i];
+                    }
+                }
+                lines.push(currLine);
+
+                lines.forEach((line, index) => {
+                    ctx.fillText(line, 256, 256 + (index - (lines.length - 1)/2) * 44);
+                });
+
+                const textTex = new THREE.CanvasTexture(canvas);
+                const textMat = new THREE.MeshBasicMaterial({
+                    map: textTex,
+                    transparent: true,
+                    side: THREE.DoubleSide
+                });
+
+                const textPlaneWidth = baseRadius * 1.35;
+                const textGeom = new THREE.PlaneGeometry(textPlaneWidth, textPlaneWidth);
+                const textSprite = new THREE.Mesh(textGeom, textMat);
+                textSprite.rotation.x = -Math.PI / 2;
+                textSprite.position.set(0, cakeHeight + 0.02, 0);
+                cakeGroup.add(textSprite);
+            }
+
+            // 4. Render Toppings with specific 3D geometries
+            const innerRadius = baseRadius * 0.72;
+
+            // Strawberries
+            if (cakeState.toppings.strawberries) {
+                const count = cakeState.shape === 'heart' ? 5 : 6;
+                const berryMat = new THREE.MeshStandardMaterial({ color: 0xcd1c24, roughness: 0.1 });
+                const leafMat = new THREE.MeshStandardMaterial({ color: 0x2e8b57, roughness: 0.6 });
+
+                for (let i = 0; i < count; i++) {
+                    const theta = (i / count) * Math.PI * 2 + 0.5;
+                    const bx = Math.cos(theta) * innerRadius;
+                    const bz = Math.sin(theta) * innerRadius;
+
+                    const g = new THREE.Group();
+                    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.32, 12), berryMat);
+                    cone.rotation.x = Math.PI / 1.1; 
+                    g.add(cone);
+
+                    // Leaves on base of strawberry
+                    const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.2), leafMat);
+                    leaf.position.y = 0.15;
+                    g.add(leaf);
+
+                    g.position.set(bx, cakeHeight + 0.12, bz);
+                    g.castShadow = true;
+                    cakeGroup.add(g);
+                }
+            }
+
+            // Cherries
+            if (cakeState.toppings.cherries) {
+                const count = 5;
+                const cherryMat = new THREE.MeshStandardMaterial({ color: 0x7a0010, roughness: 0.05, metalness: 0.1 });
+                const stemMat = new THREE.MeshStandardMaterial({ color: 0x425e2e });
+
+                for (let i = 0; i < count; i++) {
+                    const theta = (i / count) * Math.PI * 2 + 0.9;
+                    const cx = Math.cos(theta) * (innerRadius * 0.85);
+                    const cz = Math.sin(theta) * (innerRadius * 0.85);
+
+                    const g = new THREE.Group();
+                    const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 16), cherryMat);
+                    g.add(sphere);
+
+                    // Small stem
+                    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.3, 4), stemMat);
+                    stem.position.set(0.04, 0.2, 0);
+                    stem.rotation.z = -0.25;
+                    g.add(stem);
+
+                    g.position.set(cx, cakeHeight + 0.08, cz);
+                    g.castShadow = true;
+                    cakeGroup.add(g);
+                }
+            }
+
+            // Flowers / Roses
+            if (cakeState.toppings.flowers) {
+                const count = cakeState.shape === 'heart' ? 4 : 5;
+                const petalMat = new THREE.MeshStandardMaterial({ color: 0xffa3b1, roughness: 0.7 });
+
+                for (let i = 0; i < count; i++) {
+                    const theta = (i / count) * Math.PI * 2 + 1.2;
+                    const fx = Math.cos(theta) * (innerRadius * 0.7);
+                    const fz = Math.sin(theta) * (innerRadius * 0.7);
+
+                    const rose = new THREE.Group();
+                    const core = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), petalMat);
+                    rose.add(core);
+
+                    const petalRing = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.05, 6, 12), petalMat);
+                    petalRing.rotation.x = Math.PI / 2;
+                    rose.add(petalRing);
+
+                    rose.position.set(fx, cakeHeight + 0.06, fz);
+                    rose.castShadow = true;
+                    cakeGroup.add(rose);
+                }
+            }
+
+            // Macarons
+            if (cakeState.toppings.macarons) {
+                const count = 3;
+                const colors = [0xffb3c1, 0xcaf0f8, 0xffe5ec];
+                for (let i = 0; i < count; i++) {
+                    const theta = (i / count) * Math.PI * 2 + 2.1;
+                    const mx = Math.cos(theta) * (innerRadius * 0.5);
+                    const mz = Math.sin(theta) * (innerRadius * 0.5);
+
+                    const mac = new THREE.Group();
+                    const baseMat = new THREE.MeshStandardMaterial({ color: colors[i % colors.length], roughness: 0.55 });
+                    const creamMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
+
+                    const shellTop = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 12), baseMat);
+                    shellTop.position.y = 0.04;
+                    mac.add(shellTop);
+
+                    const filling = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.03, 12), creamMat);
+                    mac.add(filling);
+
+                    const shellBottom = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 12), baseMat);
+                    shellBottom.position.y = -0.04;
+                    mac.add(shellBottom);
+
+                    mac.rotation.set(0.15, theta, 0.35);
+                    mac.position.set(mx, cakeHeight + 0.08, mz);
+                    mac.castShadow = true;
+                    cakeGroup.add(mac);
+                }
+            }
+
+            // Rainbow Sprinkles scatter
+            if (cakeState.toppings.sprinkles) {
+                const sprinkleColors = [0xff9aa2, 0xffdac1, 0xfff9a6, 0xb5ead7, 0xc7ceea, 0xffc6ff];
+                const count = 40;
+
+                for (let i = 0; i < count; i++) {
+                    const radius = Math.sqrt(Math.random()) * innerRadius;
+                    const theta = Math.random() * Math.PI * 2;
+                    const sx = Math.cos(theta) * radius;
+                    const sz = Math.sin(theta) * radius;
+
+                    const randomCol = sprinkleColors[Math.floor(Math.random() * sprinkleColors.length)];
+                    const mat = new THREE.MeshStandardMaterial({ color: randomCol, roughness: 0.3 });
+                    const sprinkle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.1, 6), mat);
+
+                    sprinkle.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+                    sprinkle.position.set(sx, cakeHeight + 0.012, sz);
+                    cakeGroup.add(sprinkle);
+                }
+            }
+
+            // Chocolate Hearts
+            if (cakeState.toppings.chocolateHearts) {
+                const count = 4;
+                const chocMat = new THREE.MeshStandardMaterial({ color: 0x3e2723, roughness: 0.3, metalness: 0.1 });
+                for (let i = 0; i < count; i++) {
+                    const theta = (i / count) * Math.PI * 2 + 1.5;
+                    const hx = Math.cos(theta) * (innerRadius * 0.6);
+                    const hz = Math.sin(theta) * (innerRadius * 0.6);
+
+                    const shape = new THREE.Shape();
+                    shape.moveTo(0, 0.08);
+                    shape.bezierCurveTo(0.06, 0.15, 0.15, 0.15, 0.15, 0.04);
+                    shape.bezierCurveTo(0.15, -0.04, 0.06, -0.12, 0, -0.18);
+                    shape.bezierCurveTo(-0.06, -0.12, -0.15, -0.04, -0.15, 0.04);
+                    shape.bezierCurveTo(-0.15, 0.15, -0.06, 0.15, 0, 0.08);
+
+                    const extrudeOpts = { depth: 0.03, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: 0.01, bevelThickness: 0.01 };
+                    const geom = new THREE.ExtrudeGeometry(shape, extrudeOpts);
+                    geom.center();
+
+                    const mesh = new THREE.Mesh(geom, chocMat);
+                    mesh.rotation.set(-Math.PI / 3, 0, theta);
+                    mesh.position.set(hx, cakeHeight + 0.06, hz);
+                    mesh.castShadow = true;
+                    cakeGroup.add(mesh);
+                }
+            }
+
+            // Blueberries
+            if (cakeState.toppings.blueberries) {
+                const count = 10;
+                const blueMat = new THREE.MeshStandardMaterial({ color: 0x1d2238, roughness: 0.5 });
+                for (let i = 0; i < count; i++) {
+                    const theta = (i / count) * Math.PI * 2 + 0.3;
+                    const offset = innerRadius * (0.5 + (i % 2) * 0.2);
+                    const bx = Math.cos(theta) * offset + (Math.random() - 0.5) * 0.08;
+                    const bz = Math.sin(theta) * offset + (Math.random() - 0.5) * 0.08;
+
+                    const blueberry = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), blueMat);
+                    blueberry.position.set(bx, cakeHeight + 0.03, bz);
+                    blueberry.castShadow = true;
+                    cakeGroup.add(blueberry);
+                }
+            }
+
+            // Birthday Candles
+            const btnCandle = document.getElementById('btn-candle-light');
+            if (cakeState.toppings.candles) {
+                btnCandle.classList.remove('hidden');
+
+                const count = 4;
+                const candleColors = [0xd01c24, 0x1e3a8a, 0x10b981, 0xd97706];
+
+                for (let i = 0; i < count; i++) {
+                    const theta = (i / count) * Math.PI * 2;
+                    const cx = Math.cos(theta) * (innerRadius * 0.45);
+                    const cz = Math.sin(theta) * (innerRadius * 0.45);
+
+                    const candleGroup = new THREE.Group();
+
+                    // Wax body
+                    const bodyMat = new THREE.MeshStandardMaterial({ color: candleColors[i % candleColors.length], roughness: 0.4 });
+                    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.75, 8), bodyMat);
+                    body.position.y = 0.375;
+                    body.castShadow = true;
+                    candleGroup.add(body);
+
+                    // Wick
+                    const wick = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.08, 4), new THREE.MeshStandardMaterial({ color: 0x222222 }));
+                    wick.position.y = 0.79;
+                    candleGroup.add(wick);
+
+                    // Flame
+                    if (cakeState.candlesLit) {
+                        const flame = new THREE.Mesh(
+                            new THREE.ConeGeometry(0.06, 0.18, 8),
+                            new THREE.MeshBasicMaterial({ color: 0xff8c00 })
+                        );
+                        flame.position.y = 0.9;
+                        candleGroup.add(flame);
+                        flameMeshArray.push(flame);
+
+                        // Flame Light source
+                        const light = new THREE.PointLight(0xffa500, isNightMode ? 0.9 : 0.4, 3.5);
+                        light.position.set(0, 1.0, 0);
+                        candleGroup.add(light);
+                    }
+
+                    candleGroup.position.set(cx, cakeHeight, cz);
+                    cakeGroup.add(candleGroup);
+                }
+            } else {
+                cakeState.candlesLit = false;
+                btnCandle.classList.add('hidden');
+                document.getElementById('candle-burn-indicator').classList.add('hidden');
+                document.getElementById('candle-burn-indicator').classList.remove('flex');
+            }
+        }
+
+        // UI INTERACTION HANDLERS
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+            document.getElementById(tabId).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = 'tab-btn px-3 py-2 text-xs font-semibold text-slate-400 hover:text-slate-600 whitespace-nowrap transition';
+            });
+
+            const activeBtn = document.getElementById('btn-' + tabId);
+            if (activeBtn) {
+                activeBtn.className = 'tab-btn px-3 py-2 text-xs font-bold text-snp-red border-b-2 border-snp-red whitespace-nowrap transition';
+            }
+        }
+
+        function updateCakeSize(sizeStr, price) {
+            cakeState.size = sizeStr;
+            cakeState.basePrice = price;
+
+            // Highlight size button
+            for (let i = 1; i <= 3; i++) {
+                const el = document.getElementById('lbl-size-' + i);
+                if (sizeStr === String(i)) {
+                    el.className = "relative flex flex-col p-3 bg-rose-50/30 rounded-xl border-2 border-snp-red cursor-pointer hover:bg-rose-50/50 transition";
+                } else {
+                    el.className = "relative flex flex-col p-3 bg-slate-50 rounded-xl border-2 border-transparent cursor-pointer hover:bg-slate-100 transition";
+                }
+            }
+
+            updateCake3D();
+            updateInvoiceUI();
+        }
+
+        function updateCakeShape(shapeStr) {
+            cakeState.shape = shapeStr;
+
+            const shapes = ['round', 'square', 'heart'];
+            shapes.forEach(sh => {
+                const el = document.getElementById('lbl-shape-' + sh);
+                if (shapeStr === sh) {
+                    el.className = "relative flex flex-col items-center justify-center p-3.5 bg-rose-50/30 rounded-xl border-2 border-snp-red cursor-pointer hover:bg-rose-50/50 transition text-center";
+                } else {
+                    el.className = "relative flex flex-col items-center justify-center p-3.5 bg-slate-50 rounded-xl border-2 border-transparent cursor-pointer hover:bg-slate-100 transition text-center";
+                }
+            });
+
+            updateCake3D();
+            updateInvoiceUI();
+        }
+
+        function updateCakeFlavor(flavorStr) {
+            cakeState.flavor = flavorStr;
+
+            const flavors = ['vanilla', 'chocolate', 'pandan'];
+            flavors.forEach(fl => {
+                const el = document.getElementById('lbl-flavor-' + fl);
+                if (flavorStr === fl) {
+                    el.className = "flex items-center justify-between p-3 bg-rose-50/30 border-2 border-snp-red rounded-xl cursor-pointer hover:bg-rose-50/50 transition";
+                } else {
+                    el.className = "flex items-center justify-between p-3 bg-slate-50 border-2 border-transparent rounded-xl cursor-pointer hover:bg-slate-100 transition";
+                }
+            });
+
+            updateCake3D();
+            updateInvoiceUI();
+        }
+
+        function setCakeBaseColor(colorHex, colorName) {
+            cakeState.baseColor = colorHex;
+            cakeState.baseColorName = colorName;
+
+            document.getElementById('base-color-picker').value = colorHex;
+            document.getElementById('color-name-display').innerText = colorName;
+            document.getElementById('color-hex-display').innerText = colorHex;
+
+            updateCake3D();
+        }
+
+        function handleColorPicker(colorHex) {
+            setCakeBaseColor(colorHex, 'Custom Hex');
+        }
+
+        function updatePipingStyle(styleStr) {
+            cakeState.pipingStyle = styleStr;
+
+            const styles = ['shell', 'bead', 'none'];
+            styles.forEach(st => {
+                const el = document.getElementById('lbl-piping-' + st);
+                if (styleStr === st) {
+                    el.className = "relative flex flex-col p-3 bg-rose-50/30 rounded-xl border-2 border-snp-red cursor-pointer hover:bg-rose-50/50 transition";
+                } else {
+                    el.className = "relative flex flex-col p-3 bg-slate-50 rounded-xl border-2 border-transparent cursor-pointer hover:bg-slate-100 transition";
+                }
+            });
+
+            updateCake3D();
+            updateInvoiceUI();
+        }
+
+        function setPipingColor(colorHex) {
+            cakeState.pipingColor = colorHex;
+            updateCake3D();
+        }
+
+        function updateCakeText(textStr) {
+            cakeState.text = textStr;
+            updateCake3D();
+            updateInvoiceUI();
+        }
+
+        function setTextColor(colorHex) {
+            cakeState.textColor = colorHex;
+            updateCake3D();
+        }
+
+        function toggleTopping(toppingName) {
+            cakeState.toppings[toppingName] = !cakeState.toppings[toppingName];
+
+            const btn = document.getElementById('toggle-' + toppingName);
+            if (btn) {
+                if (cakeState.toppings[toppingName]) {
+                    btn.innerText = 'ลบออก';
+                    btn.className = 'px-3 py-1 bg-red-100 hover:bg-red-200 text-snp-red text-[11px] font-bold rounded-lg transition';
+                } else {
+                    btn.innerText = 'เพิ่ม';
+                    btn.className = 'px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-bold rounded-lg transition';
+                }
+            }
+
+            // Light candle dependencies
+            if (!cakeState.toppings.candles) {
+                cakeState.candlesLit = false;
+                updateCandleButtonUI();
+            }
+
+            updateCake3D();
+            updateInvoiceUI();
+        }
+
+        function toggleCandleLight() {
+            if (!cakeState.toppings.candles) return;
+            cakeState.candlesLit = !cakeState.candlesLit;
+
+            updateCandleButtonUI();
+            updateCake3D();
+
+            if (cakeState.candlesLit) {
+                showToast("✨ จุดเทียนนำความสุข สุขสันต์วันเกิดค่ะ!");
+                document.getElementById('candle-burn-indicator').classList.remove('hidden');
+                document.getElementById('candle-burn-indicator').classList.add('flex');
+                
+                // Force switch to night mode for beautiful visual impact
+                if (!isNightMode) {
+                    toggleDayNight();
+                }
+            } else {
+                showToast("💨 เป่าเทียนวันเกิดดับเรียบร้อย");
+                document.getElementById('candle-burn-indicator').classList.add('hidden');
+                document.getElementById('candle-burn-indicator').classList.remove('flex');
+            }
+        }
+
+        function updateCandleButtonUI() {
+            const textEl = document.getElementById('btn-candle-text');
+            const iconEl = document.getElementById('btn-candle-light');
+            if (cakeState.candlesLit) {
+                textEl.innerText = 'เป่าเทียนดับ';
+                iconEl.className = "px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-xl transition shadow-md flex items-center gap-2";
+            } else {
+                textEl.innerText = 'จุดเทียนวันเกิด';
+                iconEl.className = "px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs rounded-xl transition shadow-md flex items-center gap-2";
+            }
+        }
+
+        // Toggle Day and Night Scene Lighting
+        function toggleDayNight() {
+            isNightMode = !isNightMode;
+
+            const overlay = document.getElementById('night-overlay');
+            const toggleBtn = document.getElementById('btn-env-toggle');
+            const icon = document.getElementById('env-icon');
+            const text = document.getElementById('env-text');
+
+            if (isNightMode) {
+                // Night mood lighting
+                overlay.style.opacity = '1';
+                scene.background = new THREE.Color(0x111827);
+                ambientLight.intensity = 0.15;
+                dirLight.intensity = 0.2;
+                
+                toggleBtn.className = "p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 transition text-white flex items-center gap-2 text-xs font-bold";
+                icon.className = "fa-solid fa-sun text-amber-400";
+                text.innerText = "โหมดกลางวัน";
+                showToast("🌙 เปลี่ยนเป็นบรรยากาศงานจัดเลี้ยงโหมดปาร์ตี้กลางคืน");
+            } else {
+                // Day bright lighting
+                overlay.style.opacity = '0';
+                scene.background = new THREE.Color(0xfcf8f8);
+                ambientLight.intensity = 0.7;
+                dirLight.intensity = 0.8;
+
+                toggleBtn.className = "p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-100 transition text-slate-600 flex items-center gap-2 text-xs font-bold";
+                icon.className = "fa-solid fa-moon text-amber-500";
+                text.innerText = "โหมดกลางคืน";
+                showToast("☀️ เปลี่ยนบรรยากาศกลับเป็นโหมดกลางวัน");
+            }
+
+            // Rebuild to sync candle light source intensities
+            updateCake3D();
+        }
+
+        function toggleAutoRotate() {
+            isRotating = !isRotating;
+            const btn = document.getElementById('btn-auto-rotate');
+            if (isRotating) {
+                btn.className = "px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-lg transition flex items-center gap-1.5";
+            } else {
+                btn.className = "px-3 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-500 text-xs font-semibold rounded-lg transition flex items-center gap-1.5";
+            }
+        }
+
+        function resetCameraAngle() {
+            controls.reset();
+            camera.position.set(0, 7, 9);
+            showToast("🎥 รีเซ็ตมุมมองกล้องแล้วค่ะ");
+        }
+
+        // CALCULATIONS & BILLING BREAKDOWN
+        function calculateCurrentPrice() {
+            let total = cakeState.basePrice;
+            total += prices.shape[cakeState.shape] || 0;
+
+            for (const key in cakeState.toppings) {
+                if (cakeState.toppings[key]) {
+                    total += prices.toppings[key];
+                }
+            }
+            return total;
+        }
+
+        function updateInvoiceUI() {
+            const currentTotal = calculateCurrentPrice();
+            document.getElementById('price-display').innerText = '฿' + currentTotal.toLocaleString();
+
+            const detailsBox = document.getElementById('invoice-details');
+            let html = `
+                <div class="flex justify-between py-1 font-bold text-slate-700">
+                    <span>เค้กทรง${cakeState.shape === 'round' ? 'กลม' : cakeState.shape === 'square' ? 'เหลี่ยม' : 'หัวใจ'} ขนาด ${cakeState.size} ปอนด์</span>
+                    <span>฿${(cakeState.basePrice + prices.shape[cakeState.shape]).toLocaleString()}</span>
+                </div>
+                <div class="flex justify-between py-1 text-slate-500">
+                    <span>• รสชาติ: ${cakeState.flavor === 'vanilla' ? 'บัตเตอร์วานิลลา' : cakeState.flavor === 'chocolate' ? 'ช็อกโกแลตฟัดจ์' : 'มะพร้าวใบเตย'}</span>
+                    <span class="text-emerald-600 font-semibold">ฟรี</span>
+                </div>
+                <div class="flex justify-between py-1 text-slate-500">
+                    <span>• สีตัวเค้ก: ${cakeState.baseColorName}</span>
+                    <span class="text-emerald-600 font-semibold">ฟรี</span>
+                </div>
+            `;
+
+            let hasToppings = false;
+            for (const key in cakeState.toppings) {
+                if (cakeState.toppings[key]) {
+                    let text = '';
+                    if (key === 'strawberries') text = 'สตรอว์เบอร์รีสดครึ่งซีก';
+                    else if (key === 'cherries') text = 'เชอร์รี่เชื่อมหวานฉ่ำ';
+                    else if (key === 'flowers') text = 'ดอกกุหลาบครีมตกแต่ง';
+                    else if (key === 'macarons') text = 'มาการองหลากสีสไตล์ฝรั่งเศส';
+                    else if (key === 'sprinkles') text = 'เกล็ดสายรุ้งตกแต่งโรยหน้า';
+                    else if (key === 'chocolateHearts') text = 'ช็อกโกแลตตกแต่งรูปหัวใจ';
+                    else if (key === 'blueberries') text = 'บลูเบอร์รี่พรีเมียม';
+                    else if (key === 'candles') text = 'เทียนวันเกิดประกอบตกแต่ง';
+
+                    html += `
+                        <div class="flex justify-between py-1 text-slate-500">
+                            <span>• ${text}</span>
+                            <span>฿${prices.toppings[key]}</span>
+                        </div>
+                    `;
+                    hasToppings = true;
+                }
+            }
+
+            if (cakeState.text.trim() !== '') {
+                html += `
+                    <div class="flex justify-between py-1 text-slate-500 border-t border-rose-50 mt-1 pt-1">
+                        <span>• เขียนหน้าเค้ก: "${cakeState.text}"</span>
+                        <span class="text-emerald-600 font-semibold">ฟรี</span>
+                    </div>
+                `;
+            }
+
+            if (!hasToppings && cakeState.text.trim() === '') {
+                html += `<p class="text-[10px] text-slate-400 italic py-1">ยังไม่มีการเพิ่มการตกแต่งหรือคำอวยพรเพิ่มเติม</p>`;
+            }
+
+            detailsBox.innerHTML = html;
+        }
+
+        // Add Customized item into shopping cart array
+        function addToCart() {
+            const currentItem = {
+                id: Date.now(),
+                size: cakeState.size,
+                shape: cakeState.shape,
+                flavor: cakeState.flavor,
+                baseColor: cakeState.baseColor,
+                baseColorName: cakeState.baseColorName,
+                pipingStyle: cakeState.pipingStyle,
+                text: cakeState.text,
+                toppings: { ...cakeState.toppings },
+                price: calculateCurrentPrice()
+            };
+
+            shoppingCart.push(currentItem);
+            updateCartCounter();
+            showToast("🛒 เพิ่มเค้กสั่งทำพรีเมียมลงในตะกร้าสินค้าสำเร็จ!");
+        }
+
+        function updateCartCounter() {
+            document.getElementById('cart-count').innerText = shoppingCart.length;
+        }
+
+        function openCartModal() {
+            const modal = document.getElementById('cart-modal');
+            const list = document.getElementById('cart-modal-list');
+            const totalEl = document.getElementById('cart-total-price');
+
+            modal.classList.remove('hidden');
+
+            if (shoppingCart.length === 0) {
+                list.innerHTML = `
+                    <div class="text-center py-10 text-slate-400">
+                        <span class="text-4xl">🛒</span>
+                        <h4 class="font-bold text-slate-500 mt-2">ยังไม่มีเค้กในตะกร้า</h4>
+                        <p class="text-xs text-slate-400 mt-1">เริ่มปรับแต่งเค้กแล้วกดปุ่ม "เพิ่มลงในตะกร้า"</p>
+                    </div>
+                `;
+                totalEl.innerText = '฿0';
+                return;
+            }
+
+            let html = '';
+            let cartTotal = 0;
+
+            shoppingCart.forEach(item => {
+                let activeToppings = [];
+                for (const t in item.toppings) {
+                    if (item.toppings[t]) {
+                        if (t === 'strawberries') activeToppings.push('สตรอว์เบอร์รี');
+                        if (t === 'cherries') activeToppings.push('เชอร์รี่เชื่อม');
+                        if (t === 'flowers') activeToppings.push('ดอกไม้บีบครีม');
+                        if (t === 'macarons') activeToppings.push('มาการอง');
+                        if (t === 'sprinkles') activeToppings.push('เกล็ดสายรุ้ง');
+                        if (t === 'chocolateHearts') activeToppings.push('ช็อกโกแลตหัวใจ');
+                        if (t === 'blueberries') activeToppings.push('บลูเบอร์รี่สด');
+                        if (t === 'candles') activeToppings.push('เทียนพรีเมียม');
+                    }
+                }
+                const toppingsText = activeToppings.length > 0 ? activeToppings.join(', ') : 'ไม่มีตกแต่งเพิ่ม';
+
+                html += `
+                    <div class="flex items-start justify-between p-3.5 bg-rose-50/20 border border-rose-50 rounded-xl">
+                        <div class="space-y-1">
+                            <span class="text-xs font-bold text-slate-800">เค้ก S&P Custom (${item.size} ปอนด์)</span>
+                            <div class="text-[10px] text-slate-500 space-y-0.5">
+                                <p>• รูปทรง: ${item.shape === 'round' ? 'กลม' : item.shape === 'square' ? 'เหลี่ยม' : 'หัวใจ'} (${item.flavor === 'vanilla' ? 'วานิลลา' : item.flavor === 'chocolate' ? 'ช็อกโกแลต' : 'มะพร้าว'})</p>
+                                <p>• ครีม: ${item.baseColorName}</p>
+                                <p>• ตกแต่ง: ${toppingsText}</p>
+                                <p>• ข้อความ: "${item.text || '-'}"</p>
+                            </div>
+                        </div>
+                        <div class="text-right flex flex-col justify-between items-end h-full">
+                            <span class="text-xs font-extrabold text-snp-red">฿${item.price.toLocaleString()}</span>
+                            <button onclick="removeItem(${item.id})" class="mt-4 text-[10px] text-rose-500 hover:text-rose-700 font-bold">
+                                <i class="fa-solid fa-trash"></i> ลบรายการ
+                            </button>
+                        </div>
+                    </div>
+                `;
+                cartTotal += item.price;
+            });
+
+            list.innerHTML = html;
+            totalEl.innerText = '฿' + cartTotal.toLocaleString();
+        }
+
+        function closeCartModal() {
+            document.getElementById('cart-modal').classList.add('hidden');
+        }
+
+        function removeItem(id) {
+            const index = shoppingCart.findIndex(item => item.id === id);
+            if (index > -1) {
+                shoppingCart.splice(index, 1);
+                updateCartCounter();
+                openCartModal(); // Re-render modal
+                showToast("🗑️ ลบเค้กสั่งทำออกจากตะกร้าแล้ว");
+            }
+        }
+
+        function triggerCheckout() {
+            if (shoppingCart.length === 0) {
+                showToast("⚠️ ไม่มีสินค้าในตะกร้าสำหรับการทำรายการ");
+                return;
+            }
+            closeCartModal();
+            document.getElementById('success-overlay').classList.remove('hidden');
+        }
+
+        function dismissSuccess() {
+            document.getElementById('success-overlay').classList.add('hidden');
+            shoppingCart.length = 0; // Clear cart after success
+            updateCartCounter();
+        }
+
+        // HTML Alert and Notification toast helper
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = "px-4 py-3 bg-slate-900 text-white text-xs font-semibold rounded-xl shadow-lg border border-slate-800 transition-all transform translate-y-2 opacity-0 flex items-center gap-2 pointer-events-auto";
+            toast.innerHTML = `<i class="fa-solid fa-bell text-amber-400"></i> <span>${message}</span>`;
+            
+            container.appendChild(toast);
+
+            // Trigger animation in
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+
+            // Remove automatically
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
